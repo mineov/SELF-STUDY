@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Antigravity CBT - Self Study Platform</title>
+  <!-- Google Fonts: Inter for premium, clean typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+        </svg>
+        <span class="brand-text">CBT Study</span>
+      </div>
+      
+      <nav class="sidebar-menu">
+        <button class="menu-item active" id="nav-dashboard" onclick="switchView('dashboard')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="menu-icon">
+            <rect x="3" y="3" width="7" height="9" rx="1"/>
+            <rect x="14" y="3" width="7" height="5" rx="1"/>
+            <rect x="14" y="12" width="7" height="9" rx="1"/>
+            <rect x="3" y="16" width="7" height="5" rx="1"/>
+          </svg>
+          <span>Dashboard</span>
+        </button>
+        <button class="menu-item" id="nav-bookmarks" onclick="switchView('bookmarks')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="menu-icon">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span>Bookmarks</span>
+          <span class="badge" id="bookmarks-badge" style="display:none;">0</span>
+        </button>
+        <button class="menu-item" id="nav-history" onclick="switchView('history')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="menu-icon">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
+          </svg>
+          <span>History</span>
+        </button>
+        <button class="menu-item" id="nav-settings" onclick="switchView('settings')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="menu-icon">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+      
+      <div class="sidebar-footer">
+        <div class="theme-toggle-bar">
+          <span class="theme-label">Light Mode</span>
+          <label class="switch">
+            <input type="checkbox" id="theme-switch" onchange="toggleTheme()">
+            <span class="slider round"></span>
+          </label>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="content-wrapper">
+      
+      <!-- VIEW 1: Dashboard Home -->
+      <section id="view-dashboard" class="content-view">
+        <header class="view-header">
+          <div>
+            <h1 class="view-title">Welcome Back, Scholar</h1>
+            <p class="view-subtitle">Select a question sheet to practice and test your knowledge.</p>
+          </div>
+        </header>
+
+        <!-- Stats Overview Row -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon-wrapper purple">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+              </svg>
+            </div>
+            <div class="stat-content">
+              <span class="stat-label">Tests Completed</span>
+              <span class="stat-value" id="stat-tests-completed">0</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon-wrapper green">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="m9 12 2 2 4-4"/>
+              </svg>
+            </div>
+            <div class="stat-content">
+              <span class="stat-label">Average Accuracy</span>
+              <span class="stat-value" id="stat-avg-accuracy">0%</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon-wrapper blue">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+              </svg>
+            </div>
+            <div class="stat-content">
+              <span class="stat-label">Questions Solved</span>
+              <span class="stat-value" id="stat-questions-solved">0</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon-wrapper orange">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+            </div>
+            <div class="stat-content">
+              <span class="stat-label">Total Practice Time</span>
+              <span class="stat-value" id="stat-time-spent">0m</span>
+            </div>
+          </div>
+        </div>
+
+        <h2 class="section-title">Question Library Sheets</h2>
+        <div class="sheets-grid" id="sheets-container">
+          <!-- Dynamically populated via app.js -->
+        </div>
+      </section>
+
+      <!-- VIEW 2: Bookmarks Page -->
+      <section id="view-bookmarks" class="content-view" style="display: none;">
+        <header class="view-header">
+          <div>
+            <h1 class="view-title">Bookmarked Questions</h1>
+            <p class="view-subtitle">Review questions you flagged or saved during your tests.</p>
+          </div>
+          <button class="btn btn-primary btn-with-icon" id="btn-practice-bookmarks" onclick="startPracticeBookmarks()" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon">
+              <polygon points="5 3 19 12 5 21 5 3"/>
+            </svg>
+            Practice Bookmarks
+          </button>
+        </header>
+
+        <div class="bookmarks-list-container" id="bookmarks-container">
+          <!-- Dynamically populated via app.js -->
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="empty-icon">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+            </svg>
+            <h3>No Bookmarked Questions Yet</h3>
+            <p>During a test, click the bookmark button next to a question to save it here for later review.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: History Page -->
+      <section id="view-history" class="content-view" style="display: none;">
+        <header class="view-header">
+          <div>
+            <h1 class="view-title">Test Attempts History</h1>
+            <p class="view-subtitle">Track your performance and review completed tests.</p>
+          </div>
+          <button class="btn btn-danger" onclick="clearAllHistory()">Clear History</button>
+        </header>
+
+        <div class="history-table-container">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Date & Time</th>
+                <th>Syllabus Sheet</th>
+                <th>Mode</th>
+                <th>Score</th>
+                <th>Accuracy</th>
+                <th>Duration</th>
+                <th style="text-align: right;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="history-table-body">
+              <!-- Dynamically populated via app.js -->
+            </tbody>
+          </table>
+          <div class="empty-state" id="history-empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="empty-icon">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+              <line x1="16" y1="2" x2="16" y2="6"/>
+              <line x1="8" y1="2" x2="8" y2="6"/>
+              <line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+            <h3>No Exam History Available</h3>
+            <p>You haven't completed any tests yet. Go back to the Dashboard to start your first session.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: Settings Page -->
+      <section id="view-settings" class="content-view" style="display: none;">
+        <header class="view-header">
+          <div>
+            <h1 class="view-title">Platform Settings</h1>
+            <p class="view-subtitle">Customize the CBT interface and test-taking parameters.</p>
+          </div>
+        </header>
+
+        <div class="settings-container">
+          <div class="settings-section">
+            <h3>Test Rules Configuration</h3>
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-title">Exam Mode Time Limit</span>
+                <span class="setting-desc">Specify how many minutes are allocated for exam modes.</span>
+              </div>
+              <div class="setting-control">
+                <input type="number" id="settings-time-limit" min="5" max="180" value="20" class="form-input">
+                <span class="control-unit">mins</span>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-title">Randomize Question Order</span>
+                <span class="setting-desc">Shuffle questions at the beginning of each test.</span>
+              </div>
+              <div class="setting-control">
+                <label class="switch">
+                  <input type="checkbox" id="settings-shuffle-questions" checked>
+                  <span class="slider round"></span>
+                </label>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-title">Randomize Options Order</span>
+                <span class="setting-desc">Shuffle options (A/B/C/D) for each question.</span>
+              </div>
+              <div class="setting-control">
+                <label class="switch">
+                  <input type="checkbox" id="settings-shuffle-options" checked>
+                  <span class="slider round"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <h3>Local Storage Administration</h3>
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-title">Reset Practice Progress</span>
+                <span class="setting-desc">Erase all history logs, analytics data, and bookmarks. This action is permanent.</span>
+              </div>
+              <div class="setting-control">
+                <button class="btn btn-danger" onclick="factoryReset()">Clear All Data</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: Test Player (Active Session) -->
+      <section id="view-test-player" class="content-view" style="display: none;">
+        <div class="test-layout-grid">
+          
+          <!-- Left side: Player main console -->
+          <div class="test-main-pane">
+            <header class="test-header">
+              <div class="test-header-left">
+                <span class="test-badge" id="test-mode-badge">Practice Mode</span>
+                <h2 class="test-sheet-title" id="test-title-display">One Word Substitution</h2>
+              </div>
+              
+              <div class="test-header-right">
+                <!-- Timer -->
+                <div class="timer-display" id="test-timer-wrapper">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="timer-icon">
+                    <circle cx="12" cy="12" r="10"/>
+                    <polyline points="12 6 12 12 16 14"/>
+                  </svg>
+                  <span id="test-timer-digits">00:00</span>
+                </div>
+                
+                <button class="btn btn-secondary btn-icon-only" title="Pause Session" onclick="togglePauseTest()">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="pause-icon">
+                    <rect x="6" y="4" width="4" height="16" rx="1"/>
+                    <rect x="14" y="4" width="4" height="16" rx="1"/>
+                  </svg>
+                </button>
+                
+                <button class="btn btn-danger" onclick="confirmSubmitTest()">End Test</button>
+              </div>
+            </header>
+
+            <!-- Progress tracker bar -->
+            <div class="progress-bar-container">
+              <div class="progress-bar-fill" id="test-progress-fill" style="width: 0%;"></div>
+            </div>
+
+            <!-- Question and options card -->
+            <div class="question-container">
+              <div class="question-card-header">
+                <span class="question-number-indicator" id="question-index-display">Question 1 of 50</span>
+                <button class="bookmark-btn" id="btn-bookmark-question" onclick="toggleCurrentBookmark()">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="bookmark-icon">
+                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+                  </svg>
+                  <span id="bookmark-btn-text">Bookmark</span>
+                </button>
+              </div>
+
+              <div class="question-text" id="question-text-display">
+                Loading question content...
+              </div>
+
+              <!-- Answer Option Cards -->
+              <div class="options-container" id="options-cards-list">
+                <!-- Dynamically populated via app.js -->
+              </div>
+
+              <!-- Practice mode feedback box -->
+              <div class="feedback-card" id="practice-feedback-card" style="display: none;">
+                <div class="feedback-indicator">
+                  <svg id="feedback-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"></svg>
+                  <span id="feedback-status-text">Correct</span>
+                </div>
+                <div class="feedback-explanation">
+                  <strong>Explanation:</strong> <span id="feedback-explanation-text">Detail here...</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Navigation Controls -->
+            <div class="test-navigation-controls">
+              <button class="btn btn-secondary btn-with-icon" id="btn-prev-question" onclick="prevQuestion()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon">
+                  <polyline points="15 18 9 12 15 6"/>
+                </svg>
+                Previous
+              </button>
+              
+              <div class="keyboard-helper-hint">
+                Tip: Use number keys <kbd>1</kbd> - <kbd>4</kbd> or letters <kbd>A</kbd> - <kbd>D</kbd> to select answers. Use <kbd>Arrow Left/Right</kbd> to navigate.
+              </div>
+
+              <button class="btn btn-primary btn-with-icon" id="btn-next-question" onclick="nextQuestion()">
+                Next
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon">
+                  <polyline points="9 18 15 12 9 6"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right side: Question grid navigator -->
+          <div class="test-side-panel">
+            <h3>Question Status Grid</h3>
+            <div class="question-grid" id="question-grid-container">
+              <!-- Dynamically populated via app.js -->
+            </div>
+            
+            <div class="grid-legend">
+              <div class="legend-item"><span class="dot current"></span> Current</div>
+              <div class="legend-item"><span class="dot answered"></span> Answered</div>
+              <div class="legend-item"><span class="dot flagged"></span> Bookmarked</div>
+              <div class="legend-item"><span class="dot unvisited"></span> Unanswered</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 6: Result Analytics & Scorecard -->
+      <section id="view-result-analytics" class="content-view" style="display: none;">
+        <header class="view-header">
+          <div>
+            <h1 class="view-title">Performance Summary</h1>
+            <p class="view-subtitle">Detailed review of your test results and accuracy metrics.</p>
+          </div>
+          <button class="btn btn-primary" onclick="switchView('dashboard')">Back to Dashboard</button>
+        </header>
+
+        <div class="results-layout">
+          <!-- Scorecard container -->
+          <div class="scorecard">
+            <div class="score-ring-container">
+              <svg class="score-ring-svg" viewBox="0 0 120 120">
+                <circle class="score-ring-bg" cx="60" cy="60" r="50"/>
+                <circle class="score-ring-fg" id="results-ring-progress" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16"/>
+              </svg>
+              <div class="score-ring-value">
+                <span id="results-score-percent">0%</span>
+                <span class="score-subtext" id="results-score-fraction">0/0 Correct</span>
+              </div>
+            </div>
+
+            <div class="performance-title" id="results-perf-title">Needs Practice</div>
+            <p class="performance-message" id="results-perf-message">Take more practice sessions to improve your score.</p>
+          </div>
+
+          <!-- Results Stats Breakdown -->
+          <div class="results-stats-grid">
+            <div class="results-stat-box">
+              <span class="res-stat-label">Time Spent</span>
+              <span class="res-stat-value" id="results-time-spent">00:00</span>
+            </div>
+            <div class="results-stat-box">
+              <span class="res-stat-label">Total Questions</span>
+              <span class="res-stat-value" id="results-total-q">0</span>
+            </div>
+            <div class="results-stat-box">
+              <span class="res-stat-label">Correct Answers</span>
+              <span class="res-stat-value green-text" id="results-correct-q">0</span>
+            </div>
+            <div class="results-stat-box">
+              <span class="res-stat-label">Incorrect/Skipped</span>
+              <span class="res-stat-value red-text" id="results-incorrect-q">0</span>
+            </div>
+          </div>
+        </div>
+
+        <h2 class="section-title">Question-by-Question Detailed Review</h2>
+        <div class="detailed-review-list" id="results-detailed-review-list">
+          <!-- Dynamically populated via app.js -->
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Dialog Modals -->
+  <!-- 1. Pause Overlay Dialog -->
+  <div class="modal-overlay" id="pause-modal-overlay">
+    <div class="modal-card">
+      <div class="modal-icon-container">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <rect x="9" y="9" width="6" height="6" rx="1"/>
+        </svg>
+      </div>
+      <h2>Test Session Paused</h2>
+      <p>Your progress is temporarily saved. Your timer has been paused. Feel free to resume when ready.</p>
+      <div class="modal-buttons">
+        <button class="btn btn-primary" onclick="togglePauseTest()">Resume Test</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Submit Confirmation Dialog -->
+  <div class="modal-overlay" id="confirm-modal-overlay">
+    <div class="modal-card">
+      <div class="modal-icon-container warning">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+      </div>
+      <h2>Submit Test Session?</h2>
+      <p id="confirm-submit-message">Are you sure you want to finish the test? Unanswered questions will be marked incorrect.</p>
+      <div class="modal-buttons">
+        <button class="btn btn-secondary" onclick="closeSubmitModal()">Go Back</button>
+        <button class="btn btn-primary" id="btn-modal-confirm-submit" onclick="submitTest()">Submit Session</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Include library files and application runtime scripts -->
+  <script src="library/questions.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
