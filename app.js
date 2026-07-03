@@ -1,4 +1,4 @@
-// CBT Study Platform Core Runtime Engine
+// CBT Study Platform Core Runtime Engine (Hierarchical Edition)
 
 // Global State
 let state = {
@@ -137,7 +137,7 @@ function syncThemeUI() {
 }
 
 // ==========================================
-// 4. DASHBOARD PAGE
+// 4. DASHBOARD PAGE (Grouped by Subject -> PDF)
 // ==========================================
 
 function renderDashboardStats() {
@@ -170,58 +170,143 @@ function renderDashboardSheets() {
   
   container.innerHTML = '';
   
-  // Generate cards for every subject category in the library
-  Object.keys(QUESTIONS_LIBRARY).forEach(key => {
-    const sheet = QUESTIONS_LIBRARY[key];
-    const card = document.createElement('div');
-    card.className = 'sheet-card';
+  // Iterate over each Subject in the Catalog
+  Object.keys(CBT_CATALOG).forEach(subject => {
+    const pdfs = CBT_CATALOG[subject];
     
-    card.innerHTML = `
-      <div>
-        <span class="sheet-badge">${sheet.questions.length} Questions</span>
-        <h3 class="sheet-name">${sheet.title}</h3>
-        <p class="sheet-description">${sheet.description}</p>
-      </div>
-      <div class="sheet-actions">
-        <button class="btn btn-secondary" onclick="startTest('${key}', 'practice')">Practice</button>
-        <button class="btn btn-primary" onclick="startTest('${key}', 'exam')">Take Exam</button>
-      </div>
-    `;
-    container.appendChild(card);
+    // Subject Section Header
+    const subjectSection = document.createElement('div');
+    subjectSection.className = 'subject-section';
+    subjectSection.innerHTML = `<h3 class="subject-header-title">${subject}</h3>`;
+    
+    const pdfGrid = document.createElement('div');
+    pdfGrid.className = 'pdf-grid';
+    
+    // Generate card for each PDF source under this Subject
+    pdfs.forEach(pdf => {
+      const card = document.createElement('div');
+      card.className = 'pdf-group-card';
+      
+      let sheetsHtml = '';
+      pdf.sheets.forEach(sheet => {
+        sheetsHtml += `
+          <div class="sheet-row">
+            <div class="sheet-info">
+              <span class="sheet-badge-pill">${sheet.qCount} Questions</span>
+              <div class="sheet-row-title">${sheet.title}</div>
+              <div class="sheet-row-desc">${sheet.description}</div>
+            </div>
+            <div class="sheet-row-actions">
+              <button class="btn btn-secondary btn-sm" onclick="initiateSession('${pdf.id}', '${sheet.key}', 'practice')">Practice</button>
+              <button class="btn btn-primary btn-sm" onclick="initiateSession('${pdf.id}', '${sheet.key}', 'exam')">Take Exam</button>
+            </div>
+          </div>
+        `;
+      });
+      
+      card.innerHTML = `
+        <div class="pdf-card-header">
+          <div class="pdf-card-header-left">
+            <h4 class="pdf-card-title">${pdf.pdfTitle}</h4>
+            <span class="pdf-card-sub">Source PDF Document</span>
+          </div>
+          <a href="${pdf.pdfPath}" download="${pdf.pdfFilename}" class="btn btn-secondary btn-sm btn-pdf-download" title="Download original source PDF">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+            </svg>
+            Source PDF
+          </a>
+        </div>
+        <div class="sheets-list-container">
+          ${sheetsHtml}
+        </div>
+      `;
+      pdfGrid.appendChild(card);
+    });
+    
+    subjectSection.appendChild(pdfGrid);
+    container.appendChild(subjectSection);
   });
 }
 
 // ==========================================
-// 5. TEST PLAYER RUNTIME (PRACTICE / EXAM)
+// 5. DYNAMIC DATA LOADING ENGINE
 // ==========================================
 
-function startTest(sheetKey, mode) {
-  // Clear any existing test active state
+function loadQuestionSheet(pdfId, dataPath, callback) {
+  // If the library sheet is already loaded, proceed immediately
+  if (window.QUESTIONS_DB && window.QUESTIONS_DB[pdfId]) {
+    callback();
+    return;
+  }
+  
+  // Inject script element dynamically (Offline-safe dynamic import)
+  const script = document.createElement('script');
+  script.src = dataPath;
+  script.onload = () => {
+    console.log(`Successfully loaded question sheet dynamically: ${pdfId}`);
+    callback();
+  };
+  script.onerror = () => {
+    alert(`Failed to load the questions data sheet.\nVerify that questions.js exists at:\n${dataPath}`);
+  };
+  document.head.appendChild(script);
+}
+
+// Handler triggered from UI buttons
+function initiateSession(pdfId, sheetKey, mode) {
+  // Find PDF metadata from Catalog to resolve dataPath
+  let targetPdf = null;
+  Object.keys(CBT_CATALOG).forEach(subject => {
+    const match = CBT_CATALOG[subject].find(p => p.id === pdfId);
+    if (match) targetPdf = match;
+  });
+  
+  if (!targetPdf) {
+    alert("Subject catalog entry not found.");
+    return;
+  }
+  
+  // Dynamically load script and then start the test player session
+  loadQuestionSheet(pdfId, targetPdf.dataPath, () => {
+    const sheetQuestions = window.QUESTIONS_DB[pdfId][sheetKey].questions;
+    const sheetTitle = targetPdf.sheets.find(s => s.key === sheetKey).title;
+    
+    startTestSession(pdfId, sheetKey, sheetTitle, sheetQuestions, mode);
+  });
+}
+
+// ==========================================
+// 6. TEST PLAYER ENGINE
+// ==========================================
+
+function startTestSession(pdfId, sheetKey, sheetTitle, rawQuestions, mode) {
+  // Clear any existing timer active state
   if (state.currentTest && state.currentTest.timerInterval) {
     clearInterval(state.currentTest.timerInterval);
   }
 
-  const sheet = QUESTIONS_LIBRARY[sheetKey];
-  let questions = JSON.parse(JSON.stringify(sheet.questions)); // Deep clone questions database
+  let questions = JSON.parse(JSON.stringify(rawQuestions)); // Deep clone questions
 
   // Shuffle questions if enabled
   if (state.settings.shuffleQuestions) {
     questions = shuffleArray(questions);
   }
 
-  // Shuffle options if enabled, maintaining correct index references
+  // Shuffle options if enabled
   if (state.settings.shuffleOptions) {
     questions = questions.map(q => shuffleOptions(q));
   }
 
   state.currentTest = {
+    pdfId: pdfId,
     sheetKey: sheetKey,
-    sheetTitle: sheet.title,
+    sheetTitle: sheetTitle,
     mode: mode,
     questions: questions,
     currentIndex: 0,
     userAnswers: {},  // Key: question ID, Value: selected option index
-    flags: new Set(),  // Set of flagged/bookmarked question IDs
+    flags: new Set(),
     timeLeft: state.settings.timeLimit * 60, // Convert to seconds
     isPaused: false,
     isFinished: false,
@@ -230,44 +315,39 @@ function startTest(sheetKey, mode) {
     timerInterval: null
   };
 
-  // Initialize UI elements
-  document.getElementById('test-title-display').textContent = sheet.title;
+  // Initialize Player UI
+  document.getElementById('test-title-display').textContent = sheetTitle;
   document.getElementById('test-mode-badge').textContent = mode === 'practice' ? 'Practice Mode' : 'Exam Mode';
   document.getElementById('test-mode-badge').className = `test-badge ${mode}`;
   
   const timerWrapper = document.getElementById('test-timer-wrapper');
   if (mode === 'practice') {
-    timerWrapper.style.display = 'none'; // Hide timer in practice mode
+    timerWrapper.style.display = 'none';
   } else {
     timerWrapper.style.display = 'flex';
     timerWrapper.classList.remove('low-time');
     updateTimerDigits();
     
-    // Start interval
     state.currentTest.timerInterval = setInterval(() => {
       if (!state.currentTest.isPaused && !state.currentTest.isFinished) {
         state.currentTest.timeLeft--;
         state.currentTest.duration++;
         updateTimerDigits();
         
-        // Check for timeout
         if (state.currentTest.timeLeft <= 0) {
           clearInterval(state.currentTest.timerInterval);
-          alert("Time's up! Your exam is being submitted.");
+          alert("Time is up! Your test has been submitted automatically.");
           submitTest(true);
         }
       }
     }, 1000);
   }
 
-  // Update current bookmark state on player start
   updateBookmarkButtonUI();
-  
-  // Render question layout
   renderQuestion();
   renderQuestionGrid();
   
-  // View transition
+  // Transition to test player view
   switchView('test-player');
 }
 
@@ -280,18 +360,16 @@ function shuffleArray(array) {
   return array;
 }
 
-// Shuffles MCQ options while adjusting answerIndex correctly
+// Shuffles options while adjusting answerIndex correctly
 function shuffleOptions(question) {
   const options = [...question.options];
   const correctText = options[question.answerIndex];
   
-  // Shuffle options list
   for (let i = options.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [options[i], options[j]] = [options[j], options[i]];
   }
   
-  // Find new correct answer index
   const newAnswerIndex = options.indexOf(correctText);
   return {
     ...question,
@@ -309,7 +387,6 @@ function updateTimerDigits() {
   
   digits.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
   
-  // Add pulse class when under 2 minutes (120s)
   const timerWrapper = document.getElementById('test-timer-wrapper');
   if (state.currentTest.timeLeft <= 120) {
     timerWrapper.classList.add('low-time');
@@ -322,15 +399,12 @@ function renderQuestion() {
   
   const question = test.questions[test.currentIndex];
   
-  // Update question index labels
   document.getElementById('question-index-display').textContent = `Question ${test.currentIndex + 1} of ${test.questions.length}`;
   document.getElementById('question-text-display').innerHTML = question.question.replace(/\n/g, '<br>');
   
-  // Render progress bar
   const progressPercent = ((test.currentIndex + 1) / test.questions.length) * 100;
   document.getElementById('test-progress-fill').style.width = `${progressPercent}%`;
   
-  // Render options list
   const optionsContainer = document.getElementById('options-cards-list');
   optionsContainer.innerHTML = '';
   
@@ -342,14 +416,13 @@ function renderQuestion() {
     card.className = 'option-card';
     card.dataset.index = index;
     
-    const letter = String.fromCharCode(65 + index); // A, B, C, D
+    const letter = String.fromCharCode(65 + index);
     card.innerHTML = `
       <div class="option-letter">${letter}</div>
       <div class="option-text">${option}</div>
       <span class="option-shortcut">Key ${index + 1}</span>
     `;
 
-    // Apply styles depending on state and practice/exam mode
     if (test.mode === 'practice') {
       if (hasBeenAnswered) {
         if (index === question.answerIndex) {
@@ -371,7 +444,6 @@ function renderQuestion() {
     optionsContainer.appendChild(card);
   });
 
-  // Render practice feedback card
   const feedbackCard = document.getElementById('practice-feedback-card');
   if (test.mode === 'practice' && hasBeenAnswered) {
     feedbackCard.style.display = 'block';
@@ -380,7 +452,6 @@ function renderQuestion() {
     feedbackCard.className = `feedback-card ${isCorrect ? 'correct-feedback' : 'incorrect-feedback'}`;
     document.getElementById('feedback-status-text').textContent = isCorrect ? 'Correct!' : 'Incorrect';
     
-    // Set SVG icon inside feedback box
     const feedbackIcon = document.getElementById('feedback-icon');
     if (isCorrect) {
       feedbackIcon.innerHTML = `<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>`;
@@ -392,7 +463,6 @@ function renderQuestion() {
     feedbackCard.style.display = 'none';
   }
 
-  // Update navigation button states
   document.getElementById('btn-prev-question').disabled = test.currentIndex === 0;
   
   const nextBtn = document.getElementById('btn-next-question');
@@ -402,7 +472,6 @@ function renderQuestion() {
     nextBtn.innerHTML = `Next <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon"><polyline points="9 18 15 12 9 6"/></svg>`;
   }
 
-  // Sync bookmark toggle UI
   updateBookmarkButtonUI();
 }
 
@@ -413,7 +482,6 @@ function selectOption(index) {
   const question = test.questions[test.currentIndex];
   test.userAnswers[question.id] = index;
   
-  // Re-render UI
   renderQuestion();
   renderQuestionGrid();
 }
@@ -436,7 +504,6 @@ function nextQuestion() {
   }
 }
 
-// Side Question Navigation Grid
 function renderQuestionGrid() {
   const container = document.getElementById('question-grid-container');
   if (!container || !state.currentTest) return;
@@ -449,7 +516,6 @@ function renderQuestionGrid() {
     btn.className = 'grid-num';
     btn.textContent = index + 1;
     
-    // Add conditional classes based on answer status
     if (index === test.currentIndex) {
       btn.classList.add('current');
     }
@@ -458,7 +524,6 @@ function renderQuestionGrid() {
       btn.classList.add('answered');
     }
     
-    // Check if bookmarked
     const isBookmarked = state.bookmarks.some(b => b.question.id === q.id);
     if (isBookmarked) {
       btn.classList.add('flagged');
@@ -474,7 +539,7 @@ function renderQuestionGrid() {
 }
 
 // ==========================================
-// 6. BOOKMARK MANAGEMENT
+// 7. BOOKMARKS MANAGEMENT
 // ==========================================
 
 function toggleCurrentBookmark() {
@@ -485,11 +550,10 @@ function toggleCurrentBookmark() {
   const bookmarkIdx = state.bookmarks.findIndex(b => b.question.id === question.id);
   
   if (bookmarkIdx > -1) {
-    // Remove bookmark
     state.bookmarks.splice(bookmarkIdx, 1);
   } else {
-    // Add bookmark
     state.bookmarks.push({
+      pdfId: test.pdfId,
       sheetKey: test.sheetKey,
       question: question
     });
@@ -517,7 +581,6 @@ function updateBookmarkButtonUI() {
   }
 }
 
-// Render Bookmarks View
 function renderBookmarks() {
   const container = document.getElementById('bookmarks-container');
   const practiceBtn = document.getElementById('btn-practice-bookmarks');
@@ -544,11 +607,16 @@ function renderBookmarks() {
     const card = document.createElement('div');
     card.className = 'bookmark-card';
     
-    const sheetTitle = QUESTIONS_LIBRARY[item.sheetKey]?.title || "Syllabus";
+    // Attempt to locate PDF name from catalog mapping
+    let pdfTitle = "Syllabus";
+    Object.keys(CBT_CATALOG).forEach(subject => {
+      const match = CBT_CATALOG[subject].find(p => p.id === item.pdfId);
+      if (match) pdfTitle = match.pdfTitle;
+    });
     
     card.innerHTML = `
       <div class="bookmark-card-left">
-        <span class="bookmark-meta">${sheetTitle}</span>
+        <span class="bookmark-meta">${pdfTitle}</span>
         <h4 class="bookmark-q-text">${item.question.question.replace(/\n/g, '<br>')}</h4>
         <div class="bookmark-answer">Correct Answer: <strong>${item.question.options[item.question.answerIndex]}</strong></div>
       </div>
@@ -572,21 +640,21 @@ function removeBookmarkByIndex(index) {
 function startPracticeBookmarks() {
   if (state.bookmarks.length === 0) return;
   
-  // Build a custom category for bookmarked questions
   const bookmarkQuestions = state.bookmarks.map(b => b.question);
   
-  // Register temporary library target
-  QUESTIONS_LIBRARY["temp_bookmarks"] = {
-    title: "Bookmarked Questions Practice",
-    description: "Session containing your saved bookmarks.",
-    questions: bookmarkQuestions
+  // Inject dynamic temporary holder
+  if (!window.QUESTIONS_DB) window.QUESTIONS_DB = {};
+  window.QUESTIONS_DB["temp_bookmarks"] = {
+    "temp_sheets": {
+      "questions": bookmarkQuestions
+    }
   };
   
-  startTest("temp_bookmarks", "practice");
+  startTestSession("temp_bookmarks", "temp_sheets", "Bookmarked Questions Practice", bookmarkQuestions, "practice");
 }
 
 // ==========================================
-// 7. TIMER CONTROL & MODALS
+// 8. TEST TIMER CONTROLS & MODALS
 // ==========================================
 
 function togglePauseTest() {
@@ -605,7 +673,6 @@ function togglePauseTest() {
 function confirmSubmitTest() {
   if (!state.currentTest) return;
   
-  // Count unanswered
   const total = state.currentTest.questions.length;
   const answered = Object.keys(state.currentTest.userAnswers).length;
   const unanswered = total - answered;
@@ -625,7 +692,7 @@ function closeSubmitModal() {
 }
 
 // ==========================================
-// 8. GRADING & PERFORMANCE METRICS
+// 9. SCORING & REPORT SUMMARY
 // ==========================================
 
 function submitTest(silent = false) {
@@ -636,7 +703,6 @@ function submitTest(silent = false) {
   test.isFinished = true;
   if (test.timerInterval) clearInterval(test.timerInterval);
   
-  // Calculate scoring
   let correctCount = 0;
   test.questions.forEach(q => {
     const userAns = test.userAnswers[q.id];
@@ -647,13 +713,12 @@ function submitTest(silent = false) {
   
   const totalQ = test.questions.length;
   const scorePercent = totalQ > 0 ? Math.round((correctCount / totalQ) * 100) : 0;
-  
   const duration = test.mode === 'practice' ? Math.round((Date.now() - test.startTime) / 1000) : test.duration;
   
-  // Save attempt to history log if not the temp bookmark runner
-  if (test.sheetKey !== 'temp_bookmarks') {
+  if (test.pdfId !== 'temp_bookmarks') {
     state.history.unshift({
       date: new Date().toLocaleString(),
+      pdfId: test.pdfId,
       sheetKey: test.sheetKey,
       sheetTitle: test.sheetTitle,
       mode: test.mode,
@@ -662,7 +727,7 @@ function submitTest(silent = false) {
       accuracy: scorePercent,
       duration: duration,
       userAnswers: test.userAnswers,
-      questions: test.questions // Save questions sequence for exact review (accounts for shuffles)
+      questions: test.questions
     });
     saveDataToStorage();
   }
@@ -678,15 +743,12 @@ function submitTest(silent = false) {
 function showTestResults(correct, total, percent, seconds, questions, answers) {
   switchView('result-analytics');
   
-  // Format score ring
   document.getElementById('results-score-percent').textContent = `${percent}%`;
   document.getElementById('results-score-fraction').textContent = `${correct}/${total} Correct`;
   
-  // Update progress stroke offset (dasharray is 314.16 for r=50)
   const offset = 314.16 - (314.16 * percent) / 100;
   document.getElementById('results-ring-progress').style.strokeDashoffset = offset;
   
-  // Render feedback titles
   const perfTitle = document.getElementById('results-perf-title');
   const perfMsg = document.getElementById('results-perf-message');
   
@@ -708,7 +770,6 @@ function showTestResults(correct, total, percent, seconds, questions, answers) {
     perfTitle.style.color = "var(--error)";
   }
 
-  // Format stats boxes
   const mins = Math.floor(seconds / 60);
   const secs = seconds % 60;
   document.getElementById('results-time-spent').textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
@@ -716,7 +777,6 @@ function showTestResults(correct, total, percent, seconds, questions, answers) {
   document.getElementById('results-correct-q').textContent = correct;
   document.getElementById('results-incorrect-q').textContent = total - correct;
   
-  // Render detailed review list
   const listContainer = document.getElementById('results-detailed-review-list');
   listContainer.innerHTML = '';
   
@@ -738,7 +798,6 @@ function showTestResults(correct, total, percent, seconds, questions, answers) {
     
     card.className = `review-item-card ${statusClass}`;
     
-    // Build options layout
     let optionsHtml = '';
     q.options.forEach((opt, optIndex) => {
       let optClass = '';
@@ -766,12 +825,11 @@ function showTestResults(correct, total, percent, seconds, questions, answers) {
     listContainer.appendChild(card);
   });
   
-  // Nullify active test sessions
   state.currentTest = null;
 }
 
 // ==========================================
-// 9. HISTORY MANAGEMENT
+// 10. HISTORY MANAGEMENT
 // ==========================================
 
 function renderHistory() {
@@ -825,7 +883,7 @@ function reviewHistoryAttempt(index) {
 }
 
 function clearAllHistory() {
-  if (confirm("Are you sure you want to clear all history records? This will clear your test reports.")) {
+  if (confirm("Are you sure you want to clear all history records?")) {
     state.history = [];
     saveDataToStorage();
     renderHistory();
@@ -833,7 +891,7 @@ function clearAllHistory() {
 }
 
 // ==========================================
-// 10. SETTINGS & HARD RESET
+// 11. SETTINGS & FACTORY RESET
 // ==========================================
 
 function loadSettingsIntoUI() {
@@ -841,7 +899,6 @@ function loadSettingsIntoUI() {
   document.getElementById('settings-shuffle-questions').checked = state.settings.shuffleQuestions;
   document.getElementById('settings-shuffle-options').checked = state.settings.shuffleOptions;
   
-  // Attach change event listeners for settings elements
   document.getElementById('settings-time-limit').onchange = (e) => {
     state.settings.timeLimit = Math.max(5, Math.min(180, parseInt(e.target.value) || 20));
     saveDataToStorage();
@@ -857,7 +914,7 @@ function loadSettingsIntoUI() {
 }
 
 function factoryReset() {
-  if (confirm("🚨 WARNING: This will completely erase all history, progress, analytics, bookmarks, and settings. This cannot be undone. Do you want to proceed?")) {
+  if (confirm("🚨 WARNING: This will completely erase all history, progress, analytics, bookmarks, and settings. Do you want to proceed?")) {
     localStorage.clear();
     state = {
       activeView: 'dashboard',
@@ -879,7 +936,7 @@ function factoryReset() {
 }
 
 // ==========================================
-// 11. KEYBOARD CONTROLLER SHORTCUTS
+// 12. KEYBOARD CONTROLLER SHORTCUTS
 // ==========================================
 
 function setupKeyboardNavigation() {
@@ -887,34 +944,26 @@ function setupKeyboardNavigation() {
     const test = state.currentTest;
     if (!test || test.isPaused || test.isFinished || state.activeView !== 'test-player') return;
     
-    // Ignore input events if focusing on a text box (though we don't have text inputs in player)
     if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') return;
 
-    // Arrow Left -> Prev Question
     if (e.key === 'ArrowLeft') {
       prevQuestion();
     }
-    // Arrow Right -> Next Question
     else if (e.key === 'ArrowRight') {
       nextQuestion();
     }
-    // Key A / 1 -> select option 1
     else if (e.key.toLowerCase() === 'a' || e.key === '1') {
       triggerOptionSelect(0);
     }
-    // Key B / 2 -> select option 2
     else if (e.key.toLowerCase() === 'b' || e.key === '2') {
       triggerOptionSelect(1);
     }
-    // Key C / 3 -> select option 3
     else if (e.key.toLowerCase() === 'c' || e.key === '3') {
       triggerOptionSelect(2);
     }
-    // Key D / 4 -> select option 4
     else if (e.key.toLowerCase() === 'd' || e.key === '4') {
       triggerOptionSelect(3);
     }
-    // Key F / B -> toggle bookmark
     else if (e.key.toLowerCase() === 'f' || e.key.toLowerCase() === 'v') {
       toggleCurrentBookmark();
     }
@@ -926,7 +975,6 @@ function triggerOptionSelect(optionIndex) {
   if (!test) return;
   const question = test.questions[test.currentIndex];
   
-  // In practice mode, lock choices once made
   if (test.mode === 'practice' && test.userAnswers[question.id] !== undefined) return;
   
   if (optionIndex < question.options.length) {
