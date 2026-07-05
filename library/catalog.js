@@ -35,6 +35,39 @@ const CBT_CATALOG = {
           "description": "Interactive study test covering study branches, sciences, and practices (Items 12-32)."
         }
       ]
+    },
+    {
+      "id": "vocab_200_1_cht",
+      "pdfTitle": "Vocab 200 1 CHT",
+      "pdfFilename": "vocab 200 1 cht (1).pdf",
+      "pdfPath": "library/English Grammar/vocab 200 1 cht/vocab 200 1 cht (1).pdf",
+      "dataPath": "library/English Grammar/vocab 200 1 cht/questions.js",
+      "sheets": [
+        {
+          "key": "vocab_set_1",
+          "title": "Vocabulary Set 1 (Words 1-50)",
+          "qCount": 50,
+          "description": "Practice questions for vocabulary words 1 to 50, complete with Hindi meanings and examples."
+        },
+        {
+          "key": "vocab_set_2",
+          "title": "Vocabulary Set 2 (Words 51-100)",
+          "qCount": 50,
+          "description": "Practice questions for vocabulary words 51 to 100, complete with Hindi meanings and examples."
+        },
+        {
+          "key": "vocab_set_3",
+          "title": "Vocabulary Set 3 (Words 101-150)",
+          "qCount": 50,
+          "description": "Practice questions for vocabulary words 101 to 150, complete with Hindi meanings and examples."
+        },
+        {
+          "key": "vocab_set_4",
+          "title": "Vocabulary Set 4 (Words 151-200)",
+          "qCount": 50,
+          "description": "Practice questions for vocabulary words 151 to 200, complete with Hindi meanings and examples."
+        }
+      ]
     }
   ]
 };
